@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Misi Angkasawan CountAble - SP 2.1.1</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts (Playful, Highly Legible for LD) -->
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    body { 
+      font-family: 'Fredoka', sans-serif; 
+    }
+    .space-bg { 
+      background: #020617; /* Solid Dark Base background to prevent transparency issues */
+      overflow-x: hidden; 
+    }
+    .star { 
+      position: absolute; 
+      background-color: white; 
+      border-radius: 50%; 
+      animation: twinkle 4s infinite ease-in-out; 
+    }
+    @keyframes twinkle { 
+      0%, 100% { opacity: 0.15; transform: scale(0.8); } 
+      50% { opacity: 0.7; transform: scale(1.2); } 
+    }
+    
+    /* Grid Column Base Styling */
+    .col-sa { background-color: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.35); }
+    .col-puluh { background-color: rgba(236, 72, 153, 0.12); border-color: rgba(236, 72, 153, 0.35); }
+    .col-ratus { background-color: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.35); }
+    .col-ribu { background-color: rgba(168, 85, 247, 0.12); border-color: rgba(168, 85, 247, 0.35); }
+
+    /* Active Column Highlight Focus Glow */
+    .active-col-sa { box-shadow: 0 0 25px rgba(34, 197, 94, 0.85); border-color: #22c55e !important; background-color: rgba(34, 197, 94, 0.25); }
+    .active-col-puluh { box-shadow: 0 0 25px rgba(236, 72, 153, 0.85); border-color: #ec4899 !important; background-color: rgba(236, 72, 153, 0.25); }
+    .active-col-ratus { box-shadow: 0 0 25px rgba(59, 130, 246, 0.85); border-color: #3b82f6 !important; background-color: rgba(59, 130, 246, 0.25); }
+    .active-col-ribu { box-shadow: 0 0 25px rgba(168, 85, 247, 0.85); border-color: #a855f7 !important; background-color: rgba(168, 85, 247, 0.25); }
+    
+    .timeline-track {
+      background: repeating-linear-gradient(90deg, rgba(99, 102, 241, 0.2), rgba(99, 102, 241, 0.2) 10px, transparent 10px, transparent 20px);
+    }
+  </style>
+</head>
+<body class="space-bg min-h-screen text-white flex flex-col justify-between p-3 md:p-5 select-none relative">
+
+  <!-- Background decorative star elements -->
+  <div id="stars-container" class="absolute inset-0 pointer-events-none z-0"></div>
+
+  <!-- ========================================================================================= -->
+  <!-- HALAMAN 1: PANGKALAN SETUP UTAMA (FRONT PAGE SCREEN - SOLID, NO SEE-THROUGH)              -->
+  <!-- ========================================================================================= -->
+  <div id="screen-front-page" class="w-full max-w-6xl mx-auto flex flex-col justify-between space-y-6 z-10">
+    
+    <!-- App Branding Header -->
+    <div class="text-center py-4 shrink-0 bg-slate-900 border border-slate-800 rounded-3xl p-5">
+      <span class="text-6xl">🚀</span>
+      <h1 class="text-3xl md:text-5xl font-black bg-gradient-to-r from-cyan-400 via-indigo-400 to-pink-400 bg-clip-text text-transparent mt-2">Misi Angkasawan CountAble</h1>
+      <p class="text-slate-300 text-xs md:text-sm mt-1">Sistem Aktiviti Intervensi Matematik SP 2.1.1 (Menambah Tanpa Mengumpul Semula)</p>
+    </div>
+
+    <!-- 🔐 KOD KELAS SEPARATOR (Mencegah percampuran data antara Guru-Guru) -->
+    <div class="bg-gradient-to-r from-indigo-950 to-slate-900 border-2 border-indigo-500 rounded-3xl p-5 shadow-lg shrink-0 space-y-3">
+      <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
+        <div>
+          <h3 class="text-md font-extrabold text-cyan-300 flex items-center gap-2">
+            <span>🔐</span> KONTROL KOD KELAS GURU
+          </h3>
+          <p class="text-xs text-slate-300">Masukkan Kod Kelas anda untuk memulakan dan melihat progress murid-murid kelas anda sahaja.</p>
+        </div>
+        
+        <div class="flex gap-2 w-full sm:w-auto">
+          <input type="text" id="class-code-input" value="KELAS-1A" class="bg-slate-950 border-2 border-slate-700 text-yellow-400 font-extrabold text-sm px-4 py-2 rounded-xl focus:outline-none focus:border-cyan-400 uppercase tracking-widest w-full sm:w-48 text-center">
+          <button onclick="confirmClassCode()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs px-5 py-2 rounded-xl shadow-md transition active:scale-95 shrink-0">
+            Sahkan Kelas 🔐
+          </button>
+        </div>
+      </div>
+      <div class="text-[10px] text-yellow-400/90 font-medium">
+        * Status Terkini: Kelas aktif ialah <span id="active-class-code-indicator" class="font-extrabold underline">KELAS-1A</span>. Data disimpan secara berasingan.
+      </div>
+    </div>
+
+    <!-- DUAL MASTER CONTROL PANEL (Symmetrical Blocks, No Overlaps) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      
+      <!-- Left Panel: Group Registration Setup (Maks 4 Murid) -->
+      <section class="lg:col-span-7 bg-slate-900 border-2 border-slate-800 rounded-3xl p-5 flex flex-col justify-between space-y-4">
+        <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+          <h2 class="text-md md:text-lg font-bold text-cyan-400 flex items-center gap-2">
+            <span>👥</span> Pendaftaran Kumpulan (Maks 4 Murid)
+          </h2>
+          <button onclick="addNewGroup()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-3 py-2 rounded-xl transition flex items-center gap-1 active:scale-95">
+            ➕ Tambah Kumpulan Baru
+          </button>
+        </div>
+
+        <!-- Scrollable Register Cards Grid (Prevents Overlapping) -->
+        <div id="groups-register-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[280px] overflow-y-auto pr-1">
+          <!-- Dynamic group cards loaded by JS -->
+        </div>
+      </section>
+
+      <!-- Right Panel: Setup Actions & Projector Access (5 Columns) -->
+      <section class="lg:col-span-5 bg-slate-900 border-2 border-slate-800 rounded-3xl p-5 flex flex-col justify-between space-y-4">
+        <div>
+          <h2 class="text-md md:text-lg font-bold text-yellow-400 flex items-center gap-2 border-b border-slate-800 pb-3 mb-3">
+            <span>⚙️</span> Tetapan Kemasukan Bilik Misi
+          </h2>
+          <p class="text-xs text-slate-400 leading-relaxed mb-4">Sila pilih Kumpulan yang ingin bertindak, dan pilih Bilik Kuiz sasaran untuk memulakan pengiraan.</p>
+          
+          <div class="space-y-3.5">
+            <div class="flex flex-col space-y-1.5">
+              <label class="text-xs text-slate-300 font-semibold">1. Pilih Kumpulan Aktif:</label>
+              <select id="select-active-group-dropdown" onchange="syncCurrentConfigSelection()" class="w-full bg-slate-950 border border-slate-700 text-sm rounded-xl px-3 py-2 text-cyan-300 font-bold focus:outline-none">
+                <!-- Dynamically populated options -->
+              </select>
+            </div>
+
+            <div class="flex flex-col space-y-1.5">
+              <label class="text-xs text-slate-300 font-semibold">2. Pilih Bilik Kuiz Tambah:</label>
+              <select id="select-active-room-dropdown" onchange="syncCurrentConfigSelection()" class="w-full bg-slate-950 border border-slate-700 text-sm rounded-xl px-3 py-2 text-yellow-400 font-bold focus:outline-none">
+                <option value="0">Bilik 1: Soalan 2-Digit (24 + 5)</option>
+                <option value="1">Bilik 2: Soalan 3-Digit (132 + 25)</option>
+                <option value="2">Bilik 3: Grid 3-Digit (254 + 43)</option>
+                <option value="3">Bilik 4: Cabaran Ribu (5342 + 2310)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="launchSelectedGameRoom()" class="w-full bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-sm py-3 rounded-2xl shadow-lg active:scale-95 transition-all">
+          MASUK KE BILIK KUIZ SEKARANG 🛸
+        </button>
+      </section>
+
+    </div>
+
+    <!-- MAIN PROJECTOR DASHBOARD LAUNCH BAR -->
+    <div class="bg-indigo-950/60 border-2 border-indigo-500 rounded-3xl p-6 text-center shadow-xl space-y-4 shrink-0">
+      <div class="max-w-2xl mx-auto space-y-1">
+        <h3 class="text-lg font-extrabold text-yellow-400">📊 SISTEM PAPARAN MARKAH PROJEKTOR HADAPAN KELAS</h3>
+        <p class="text-xs text-slate-300">Klik butang di bawah untuk membuka skrin keputusan/pemantauan kesemua kumpulan secara langsung (Real-Time) bagi rujukan kelas.</p>
+      </div>
+      <button onclick="switchView('leaderboard')" class="bg-gradient-to-r from-yellow-500 via-amber-500 to-orange-500 text-slate-950 font-black text-sm px-10 py-3 rounded-2xl shadow-lg hover:brightness-110 active:scale-95 transition-all">
+        BUKA SKRIN PAPARAN KEPUTUSAN KELAS 📊
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ========================================================================================= -->
+  <!-- HALAMAN 2: SKRIN PERMAINAN AKTIF (BILIK GAME SCREEN - SOLID BG & NO SEE-THROUGH)         -->
+  <!-- ========================================================================================= -->
+  <div id="screen-game-active" class="w-full max-w-6xl mx-auto flex flex-col justify-between space-y-5 hidden z-10 bg-[#020617] p-4 rounded-3xl border border-slate-800">
+    
+    <!-- TOP STATUS HEADER (Landscape Rocket Flight Track & Skip Level Arrows) -->
+    <header class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg space-y-3 shrink-0">
+      <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="backToFrontPage()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-700 transition flex items-center gap-1 active:scale-95 cursor-pointer">
+            🏠 Simpan & Keluar
+          </button>
+          
+          <!-- ARROW BUTTON CONTROLS FOR SKIPPING LEVELS (Bilik Sebelum/Seterus) -->
+          <div class="flex items-center gap-2 bg-slate-950/80 px-3 py-1.5 rounded-xl border border-slate-800">
+            <button onclick="navigateRoom(-1)" class="text-cyan-400 hover:text-cyan-300 font-extrabold text-lg px-2 active:scale-90 transition" title="Bilik Sebelumnya">◀</button>
+            <div class="text-center min-w-[120px]">
+              <h1 class="text-xs font-bold text-cyan-300" id="header-active-group-title">Kumpulan Alpha</h1>
+              <p class="text-[9px] text-slate-400 font-medium" id="header-active-room-subtitle">Bilik Aktif: Bilik 1</p>
+            </div>
+            <button onclick="navigateRoom(1)" class="text-cyan-400 hover:text-cyan-300 font-extrabold text-lg px-2 active:scale-90 transition" title="Bilik Seterusnya">▶</button>
+          </div>
+        </div>
+
+        <!-- ⏰ PEMASA AKTIF: COUNTDOWN TIMER 10 MINIT (10:00) -->
+        <div id="timer-container-box" class="flex items-center gap-2 bg-slate-950 px-4 py-2 rounded-xl border border-slate-700 shrink-0">
+          <span class="text-xl">⏱️</span>
+          <div class="text-left">
+            <span class="text-[9px] uppercase tracking-wider text-slate-400 block font-bold leading-none">Masa Misi</span>
+            <span id="timer-countdown-display" class="text-md font-mono font-black text-yellow-400">10:00</span>
+          </div>
+        </div>
+
+        <div class="bg-indigo-950 border border-indigo-500/30 rounded-xl px-4 py-1.5 text-center shrink-0">
+          <span class="text-[9px] text-indigo-400 uppercase font-semibold block">Bahan Api Aktif</span>
+          <div id="active-group-live-fuel-text" class="text-xs md:text-sm font-black text-yellow-400">0%</div>
+        </div>
+      </div>
+
+      <!-- HORIZONTAL LANDSCAPE ROCKET TIMELINE TRACK -->
+      <div class="relative bg-slate-950 rounded-xl p-3 border border-slate-800">
+        <div class="flex justify-between items-center text-[9px] text-slate-400 mb-1 px-1 font-semibold">
+          <span>🌍 Pangkalan Bumi</span>
+          <span id="distance-tracker" class="text-cyan-300 font-bold">KEMAJUAN KAWALAN ROKET: 0%</span>
+          <span>🪐 Planet CountAble</span>
+        </div>
+        
+        <div class="h-3 w-full bg-slate-900 rounded-full relative overflow-hidden flex items-center px-2">
+          <div class="absolute inset-0 timeline-track"></div>
+          <div id="timeline-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 rounded-full transition-all duration-700" style="width: 0%;"></div>
+        </div>
+
+        <!-- Sliding Rocket Icon (Centered precisely inside track bounds) -->
+        <div id="timeline-rocket" class="absolute top-[22px] left-[0%] -ml-4 transition-all duration-700 ease-out">
+          <svg class="w-8 h-8 drop-shadow-[0_0_8px_rgba(34,211,238,0.6)]" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g transform="rotate(90, 50, 50)">
+              <path d="M50 15 C40 45 35 80 35 100 L65 100 C65 80 60 45 50 15 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+              <path d="M50 15 C44 32 40 50 40 60 L60 60 C60 50 56 32 50 15 Z" fill="#ef4444"/>
+              <circle cx="50" cy="75" r="8" fill="#0284c7" stroke="#38bdf8" stroke-width="1.5"/>
+              <path d="M35 80 L20 105 C18 108 22 110 26 107 L35 95 Z" fill="#ef4444"/>
+              <path d="M65 80 L80 105 C82 108 78 110 74 107 L65 95 Z" fill="#ef4444"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE GRID -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-5 my-2 items-stretch flex-grow">
+      
+      <!-- Left Column: Sifir Code Key Reference card (4 Cols) -->
+      <section class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between space-y-3">
+        <div>
+          <span class="text-yellow-400 text-xs font-bold block mb-2.5 text-center uppercase tracking-wider">🗺️ Papan Sifir Rujukan Kod Rahsia</span>
+          
+          <div class="grid grid-cols-3 gap-2 text-center text-xs font-semibold">
+            <div class="bg-slate-950 p-2 rounded-lg border border-slate-850">
+              <span class="text-slate-500 block text-[8px]">Digit</span><span class="text-cyan-400 font-bold text-sm">0</span>
+              <span class="text-yellow-400 block text-xs font-bold">S</span>
+            </div>
+            <div class="bg-slate-950 p-2 rounded-lg border border-slate-850">
+              <span class="text-slate-500 block text-[8px]">Digit</span><span class="text-cyan-400 font-bold text-sm">1</span>
+              <span class="text-yellow-400 block text-xs font-bold">T</span>
+            </div>
+            <div class="bg-slate-950 p-2 rounded-lg border border-slate-850">
+              <span class="text-slate-500 block text-[8px]">Digit</span><span class="text-cyan-400 font-bold text-sm">2</span>
+              <span class="text-yellow-400 block text-xs font-bold">O</span>
+            </div>
+            <div class="bg-slate-950 p-2 rounded-lg border border-slate-850">
+              <span class="text-slate-500 block text-[8px]">Digit</span><span class="text-cyan-400 font-bold text-sm">3</span>
+              <span class="text-yellow-400 block text-xs font-bold">E</span>
+            </div>
+            <div class="bg-slate-950 p-2 rounded-lg border border-slate-850">
+              <span class="text-slate-500 block text-[8px]">Digit</span><span class="text-cyan-400 font-bold text-sm">5</span>
+              <span class="text-yellow-400 block text-xs font-bold">I</span>
+            </div>
+            <div class="bg-slate-950 p-2 rounded-lg border border-slate-850">
+              <span class="text-slate-500 block text-[8px]">Digit</span><span class="text-cyan-400 font-bold text-sm">6</span>
+              <span class="text-yellow-400 block text-xs font-bold">S</span>
+            </div>
+            <div class="bg-slate-950 p-2 rounded-lg border border-slate-850">
+              <span class="text-slate-500 block text-[8px]">Digit</span><span class="text-cyan-400 font-bold text-sm">7</span>
+              <span class="text-yellow-400 block text-xs font-bold">M</span>
+            </div>
+            <div class="bg-slate-950 p-2 rounded-lg border border-slate-850">
+              <span class="text-slate-500 block text-[8px]">Digit</span><span class="text-cyan-400 font-bold text-sm">8</span>
+              <span class="text-yellow-400 block text-xs font-bold">E</span>
+            </div>
+            <div class="bg-slate-950 p-2 rounded-lg border border-slate-850">
+              <span class="text-slate-500 block text-[8px]">Digit</span><span class="text-cyan-400 font-bold text-sm">9</span>
+              <span class="text-yellow-400 block text-xs font-bold">K</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live members names -->
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs">
+          <span class="text-slate-400 block font-semibold mb-1.5 text-[9px] uppercase">Senarai Ahli Kumpulan Aktif:</span>
+          <div id="active-members-names-pills" class="flex flex-wrap gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Center Column: Bentuk Lazim shape and numpad touch (5 Cols) -->
+      <section class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between space-y-4">
+        <div class="text-center">
+          <p id="question-text" class="text-xs text-slate-300">Isi tempat kosong di petak berkelip bermula dari lajur Kanan (Sa).</p>
+        </div>
+
+        <!-- ACTIVE EQUATIONS COMPONENT -->
+        <div class="flex justify-center my-2 shrink-0">
+          <div class="relative bg-slate-950 border border-slate-850 p-5 rounded-2xl shadow-xl w-full max-w-[280px]">
+            
+            <!-- Headers -->
+            <div class="grid grid-cols-5 text-center font-bold text-[9px] uppercase tracking-wider mb-2">
+              <div></div>
+              <div id="hdr-ribu" class="text-purple-400 hidden">Ribu</div>
+              <div id="hdr-ratus" class="text-blue-400">Ratus</div>
+              <div id="hdr-puluh" class="text-pink-400">Puluh</div>
+              <div id="hdr-sa" class="text-emerald-400">Sa</div>
+            </div>
+
+            <!-- Number 1 -->
+            <div class="grid grid-cols-5 text-center text-2xl font-bold mb-1">
+              <div></div>
+              <div id="num1-ribu" class="py-1 rounded-md text-purple-200 col-ribu hidden">-</div>
+              <div id="num1-ratus" class="py-1 rounded-md text-blue-200 col-ratus">-</div>
+              <div id="num1-puluh" class="py-1 rounded-md text-pink-200 col-puluh">-</div>
+              <div id="num1-sa" class="py-1 rounded-md text-emerald-200 col-sa">-</div>
+            </div>
+
+            <!-- Number 2 -->
+            <div class="grid grid-cols-5 text-center text-2xl font-bold mb-1">
+              <div class="text-indigo-500 flex items-center justify-center text-3xl font-black">+</div>
+              <div id="num2-ribu" class="py-1 rounded-md text-purple-200 col-ribu hidden">-</div>
+              <div id="num2-ratus" class="py-1 rounded-md text-blue-200 col-ratus">-</div>
+              <div id="num2-puluh" class="py-1 rounded-md text-pink-200 col-puluh">-</div>
+              <div id="num2-sa" class="py-1 rounded-md text-emerald-200 col-sa">-</div>
+            </div>
+
+            <div class="h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full my-2"></div>
+
+            <!-- Fill in Blank Input Fields -->
+            <div class="grid grid-cols-5 text-center text-2xl font-extrabold">
+              <div></div>
+              <div id="ans-box-ribu" class="hidden">
+                <input type="text" id="ans-ribu" readonly class="w-8 h-10 bg-slate-900 border border-slate-700 rounded-lg text-center col-ribu text-purple-300">
+              </div>
+              <div id="ans-box-ratus">
+                <input type="text" id="ans-ratus" readonly class="w-8 h-10 bg-slate-900 border border-slate-700 rounded-lg text-center col-ratus text-blue-300">
+              </div>
+              <div id="ans-box-puluh">
+                <input type="text" id="ans-puluh" readonly class="w-8 h-10 bg-slate-900 border border-slate-700 rounded-lg text-center col-puluh text-pink-300">
+              </div>
+              <div id="ans-box-sa">
+                <input type="text" id="ans-sa" readonly class="w-8 h-10 bg-slate-900 border border-slate-700 rounded-lg text-center col-sa text-emerald-300">
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- GIANT NUMERIC KEYBOARD -->
+        <div class="bg-slate-950 p-2.5 border border-slate-850 rounded-xl shrink-0">
+          <div class="grid grid-cols-5 gap-1.5 max-w-[280px] mx-auto">
+            <button onclick="pressNum(1)" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-md p-2 rounded-lg active:scale-90 transition">1</button>
+            <button onclick="pressNum(2)" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-md p-2 rounded-lg active:scale-90 transition">2</button>
+            <button onclick="pressNum(3)" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-md p-2 rounded-lg active:scale-90 transition">3</button>
+            <button onclick="pressNum(4)" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-md p-2 rounded-lg active:scale-90 transition">4</button>
+            <button onclick="pressNum(5)" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-md p-2 rounded-lg active:scale-90 transition">5</button>
+            <button onclick="pressNum(6)" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-md p-2 rounded-lg active:scale-90 transition">6</button>
+            <button onclick="pressNum(7)" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-md p-2 rounded-lg active:scale-90 transition">7</button>
+            <button onclick="pressNum(8)" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-md p-2 rounded-lg active:scale-90 transition">8</button>
+            <button onclick="pressNum(9)" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-md p-2 rounded-lg active:scale-90 transition">9</button>
+            <button onclick="pressNum(0)" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-md p-2 rounded-lg active:scale-90 transition">0</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Revealed letters of the entire phrase dynamically (3 Cols) -->
+      <section class="lg:col-span-3 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between items-center text-center space-y-3">
+        <div class="w-full">
+          <h3 class="text-xs font-bold text-yellow-400 uppercase tracking-wider mb-1">⭐ Kemajuan Ayat Kumpulan ⭐</h3>
+          <p class="text-[9px] text-slate-400 font-medium">Bina dan lengkapkan ayat rahsia anda:</p>
+        </div>
+
+        <!-- Displays the dynamic phrases row-by-row -->
+        <div class="flex-grow flex items-center justify-center w-full min-h-[110px]">
+          <div class="flex flex-wrap justify-center gap-2" id="secret-word-container">
+            <!-- Dynamic letters slots from JS -->
+          </div>
+        </div>
+
+        <div class="w-full bg-slate-950 p-2.5 border border-slate-850 rounded-xl text-[9px] text-slate-400 leading-relaxed">
+          Setiap pusingan yang diselesaikan mendedahkan sebahagian perkataan mesej rahsia kumpulan anda!
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- ========================================================================================= -->
+  <!-- HALAMAN 3: PAPARAN PRESTASI PROJEKTOR (SEPARATE SOLID LEADERBOARD PAGE)                   -->
+  <!-- ========================================================================================= -->
+  <div id="screen-leaderboard" class="w-full max-w-5xl mx-auto flex flex-col justify-between space-y-6 hidden z-10 bg-[#020617] p-4 rounded-3xl border border-slate-850">
+    
+    <!-- Header -->
+    <div class="flex justify-between items-center bg-slate-900 border border-slate-800 rounded-2xl p-4 shrink-0">
+      <div class="flex items-center gap-3">
+        <span class="text-4xl">📊</span>
+        <div>
+          <h1 class="text-lg md:text-xl font-black text-yellow-400">Papan Keputusan Misi Masa Nyata</h1>
+          <p class="text-[10px] text-slate-400 font-medium">Kelas Active: <span id="leaderboard-class-code-title" class="underline">KELAS-1A</span></p>
+        </div>
+      </div>
+      <button onclick="backToFrontPage()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl border border-slate-700 transition active:scale-95 cursor-pointer">
+        ⬅️ Kembali ke Pangkalan Setup
+      </button>
+    </div>
+
+    <!-- MAIN LEADERBOARD CARD MATRIX (SOLIDE BACKGROUND) -->
+    <main class="bg-slate-900 border-2 border-indigo-500 rounded-3xl p-6 shadow-2xl flex-grow space-y-6">
+      
+      <!-- List wrapper -->
+      <div id="leaderboard-fullscreen-list-feed" class="space-y-5">
+        <!-- Javascript renders robust cards here dynamically -->
+      </div>
+
+    </main>
+
+    <footer class="bg-slate-950 p-4 border border-slate-850 rounded-2xl text-center text-xs text-indigo-300">
+      Sila kembali ke Halaman Utama untuk menukar bilik kuiz atau mendaftar kumpulan baru.
+    </footer>
+
+  </div>
+
+  <!-- ========================================================================================= -->
+  <!-- TRANSISI KEMARAAN: DIALOG MODAL TRANSISI BILIK BARU (ROOM COMPLETION TRANSITION)          -->
+  <!-- ========================================================================================= -->
+  <div id="room-complete-modal" class="fixed inset-0 bg-slate-950/95 z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-indigo-950 border-4 border-yellow-400 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl relative">
+      <div class="text-5xl mb-3 animate-bounce">🟢🛸⭐</div>
+      <h2 id="room-complete-title" class="text-2xl font-black text-yellow-400 mb-1">BILIK SELESAI!</h2>
+      <p id="room-complete-desc" class="text-slate-200 text-xs mb-4">Misi pengiraan bagi bilik ini telah diselesaikan dengan jitu.</p>
+      
+      <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl mb-5 text-center">
+        <span class="text-[10px] uppercase text-slate-400 block mb-1">Abjad Mesej Rahsia Yang Terbuka:</span>
+        <div id="room-complete-letters-row" class="flex justify-center gap-3">
+          <!-- Dynamically filled with revealed letter block elements -->
+        </div>
+      </div>
+
+      <!-- INTERFACE DENGAN BUTANG TRANSISI DINAMIK -->
+      <div class="flex flex-col gap-2.5">
+        <button id="btn-next-room-modal" onclick="proceedToNextRoom()" class="w-full bg-gradient-to-r from-emerald-500 to-cyan-500 py-3 rounded-2xl font-black text-xs text-slate-950 shadow-md active:scale-95 transition">
+          🚀 TERUSKAN KE BILIK SETERUSNYA
+        </button>
+        <!-- 📝 BUTANG PENUKAR DENGAN TEXT "Lihat Ayat Yang Dibina" JIKA SEMUA BILIK SELESAI -->
+        <button id="btn-close-room-home" onclick="closeRoomCompleteAndGoHome()" class="w-full bg-slate-800 hover:bg-slate-750 py-2.5 rounded-xl font-bold text-xs text-white transition">
+          🏠 Kembali ke Dashboard Utama
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================================= -->
+  <!-- POP-UP AMARAN: MASA TAMAT MODAL (10-MINUTE TIME LIMIT MET)                               -->
+  <!-- ========================================================================================= -->
+  <div id="time-up-modal" class="fixed inset-0 bg-slate-950/98 z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-indigo-950 border-4 border-red-500 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl relative">
+      <div class="text-6xl mb-3 animate-pulse">⏰⚠️🚨</div>
+      <h2 class="text-2xl font-black text-red-500 mb-1">MASA TELAH TAMAT!</h2>
+      <p class="text-slate-200 text-xs mb-5">Sesi kuiz 10 minit bagi bilik ini telah tamat tempoh.</p>
+      
+      <button onclick="goToLeaderboardFromTimeUp()" class="w-full bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 py-3 rounded-2xl font-black text-xs text-slate-950 shadow-md active:scale-95 transition">
+        Lihat Keputusan Keseluruhan Kumpulan 📊
+      </button>
+    </div>
+  </div>
+
+  <!-- COMPLETED GAME OVER MODAL -->
+  <div id="game-over-modal" class="fixed inset-0 bg-slate-950/95 z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-indigo-900 border-4 border-yellow-400 rounded-3xl p-5 max-w-md w-full text-center shadow-2xl relative">
+      
+      <div class="text-5xl mb-2 animate-bounce">🏆🛸🌌</div>
+      <h2 class="text-2xl font-extrabold text-yellow-400 mb-1">MISI KELAS SELESAI!</h2>
+      <p class="text-slate-100 text-xs mb-4">
+        Syabas semua kumpulan! Roket kargo telah selamat berlepas dan berjaya mendarat di Planet CountAble!
+      </p>
+
+      <div class="bg-slate-950 border border-yellow-500/40 p-3 rounded-2xl max-w-xs mx-auto mb-4">
+        <span class="text-[9px] uppercase text-slate-400 block mb-0.5">Mesej rahsia kumpulan anda:</span>
+        <div id="completed-phrase-box" class="text-xl font-black tracking-widest text-yellow-400 uppercase">
+          - - - -
+        </div>
+      </div>
+
+      <!-- Fuel Leaderboard Summary -->
+      <div class="bg-indigo-950/60 p-3 rounded-xl mb-4 border border-slate-700/80 text-xs">
+        <h3 class="text-xs font-semibold text-slate-300 mb-1">Ringkasan Bahan Api Kelas:</h3>
+        <div id="final-stats-summary-list" class="space-y-1.5 max-h-[120px] overflow-y-auto">
+          <!-- Injected dynamically -->
+        </div>
+      </div>
+
+      <!-- 📊 BARU: BUTANG TERUS KE PAPARAN MARKAH KUMPULAN (TIADA BUTANG MAIN SEMULA) -->
+      <button onclick="goToLeaderboardFromGameOver()" class="w-full bg-gradient-to-r from-cyan-500 to-indigo-500 py-3 rounded-2xl font-black text-xs text-slate-950 shadow-md active:scale-95 transition">
+        📊 PAPARAN KEPUTUSAN KESELURUHAN KUMPULAN
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // --- STATIC CODE REFERENCE DATA ---
+    const codebook = { 0: 'S', 1: 'T', 2: 'O', 3: 'E', 4: 'A', 5: 'I', 6: 'S', 7: 'M', 8: 'E', 9: 'K' };
+
+    // --- DATABASE KATA KUNCI KUMPULAN UNIK (Setiap kumpulan mendapat ayat 12-huruf yang berlainan) ---
+    const groupPhrases = [
+      { name: "Kumpulan Alpha", displayPhrase: "ROKET BERJAYA" }, // R-O-K-E-T-B-E-R-J-A-Y-A (12)
+      { name: "Kumpulan Nebula", displayPhrase: "BIJAK MENGIRA" }, // B-I-J-A-K-M-E-N-G-I-R-A (12)
+      { name: "Kumpulan Cosmos", displayPhrase: "SAYA SUKA MATH" }, // S-A-Y-A-S-U-K-A-M-A-T-H (12)
+      { name: "Kumpulan Galaxy", displayPhrase: "ANAK ANGKASAW" }, // A-N-A-K-A-N-G-K-A-S-A-W (12)
+      { name: "Kumpulan Nova", displayPhrase: "SAYA HERO KITA" }, // S-A-Y-A-H-E-R-O-K-I-T-A (12)
+      { name: "Kumpulan Star", displayPhrase: "ROKET TERBANG" }   // R-O-K-E-T-T-E-R-B-A-N-G (12)
+    ];
+
+    // --- QUIZ ROOM QUESTIONS (SP 2.1.1) ---
+    const roomsData = [
+      { id: 0, title: "Bilik 1: Soalan 2-Digit (24 + 5)", num1: { ratus: 0, puluh: 2, sa: 4 }, num2: { ratus: 0, puluh: 0, sa: 5 }, activeColumns: ["sa", "puluh"], solvedDigits: { puluh: 2, sa: 9 }, calculations: { sa: "4 + 5 = 9", puluh: "2 + 0 = 2" }, maxSteps: 2 },
+      { id: 1, title: "Bilik 2: Soalan 3-Digit (132 + 25)", num1: { ratus: 1, puluh: 3, sa: 2 }, num2: { ratus: 0, puluh: 2, sa: 5 }, activeColumns: ["sa", "puluh", "ratus"], solvedDigits: { ratus: 1, puluh: 5, sa: 7 }, calculations: { sa: "2 + 5 = 7", puluh: "3 + 2 = 5", ratus: "1 + 0 = 1" }, maxSteps: 3 },
+      { id: 2, title: "Bilik 3: Grid 3-Digit (254 + 43)", num1: { ratus: 2, puluh: 5, sa: 4 }, num2: { ratus: 0, puluh: 4, sa: 3 }, activeColumns: ["sa", "puluh", "ratus"], solvedDigits: { ratus: 2, puluh: 9, sa: 7 }, calculations: { sa: "4 + 3 = 7", puluh: "5 + 4 = 9", ratus: "2 + 0 = 2" }, maxSteps: 3 },
+      { id: 3, title: "Bilik 4: Cabaran Ribu (5342 + 2310)", num1: { ribu: 5, ratus: 3, puluh: 4, sa: 2 }, num2: { ribu: 2, ratus: 3, puluh: 1, sa: 0 }, activeColumns: ["sa", "puluh", "ratus", "ribu"], solvedDigits: { ribu: 7, ratus: 6, puluh: 5, sa: 2 }, calculations: { sa: "2 + 0 = 2", puluh: "4 + 1 = 5", ratus: "3 + 3 = 6", ribu: "5 + 2 = 7" }, maxSteps: 4 }
+    ];
+
+    // --- PERSISTENT STATE STORAGE ---
+    let currentClassCode = "KELAS-1A";
+    let globalGroupsData = [];
+
+    let selectedGroupIndex = 0;
+    let selectedRoomIndex = 0;
+    let activeCol = "sa";
+
+    // Timer status state
+    let timerInterval = null;
+    let timeLeftSeconds = 600; // 10 Minutes = 600 Seconds
+
+    // Starfield Background generator
+    const starsContainer = document.getElementById('stars-container');
+    for (let i = 0; i < 45; i++) {
+      const star = document.createElement('div');
+      star.classList.add('star');
+      star.style.left = `${Math.random() * 100}%`;
+      star.style.top = `${Math.random() * 100}%`;
+      const size = Math.random() * 2 + 1;
+      star.style.width = `${size}px`; star.style.height = `${size}px`;
+      star.style.animationDelay = `${Math.random() * 3}s`;
+      starsContainer.appendChild(star);
+    }
+
+    window.onload = function() {
+      // Muatkan data mengikut kod kelas lalai semasa mula dimuat naik
+      loadClassData();
+    };
+
+    // --- KOD KELAS CORE FUNCTIONS (MENGASINGKAN DATA GURU) ---
+    function confirmClassCode() {
+      const codeField = document.getElementById('class-code-input');
+      const inputVal = codeField.value.trim().toUpperCase();
+      if (!inputVal) {
+        alert("Sila masukkan Kod Kelas yang sah terlebih dahulu.");
+        return;
+      }
+      
+      // Save current setup values to old class first
+      saveAllInputsToState();
+      saveClassData();
+
+      // Change class code
+      currentClassCode = inputVal;
+      document.getElementById('active-class-code-indicator').textContent = currentClassCode;
+      document.getElementById('leaderboard-class-code-title').textContent = currentClassCode;
+
+      // Load new class data
+      loadClassData();
+    }
+
+    function loadClassData() {
+      const saved = localStorage.getItem(`countable_class_${currentClassCode}`);
+      if (saved) {
+        globalGroupsData = JSON.parse(saved);
+      } else {
+        // Initial setup for a fresh classroom code
+        globalGroupsData = [
+          { name: "Kumpulan Alpha", members: ["Ali", "Abu", "Ahmad", "Aminah"], roomProgress: [0, 0, 0, 0], currentRoomActiveColumn: ["sa", "sa", "sa", "sa"], inputsSaved: [ {sa:"",puluh:"",ratus:"",ribu:""}, {sa:"",puluh:"",ratus:"",ribu:""}, {sa:"",puluh:"",ratus:"",ribu:""}, {sa:"",puluh:"",ratus:"",ribu:""} ] },
+          { name: "Kumpulan Nebula", members: ["Chong", "Devi", "Siti", "John"], roomProgress: [0, 0, 0, 0], currentRoomActiveColumn: ["sa", "sa", "sa", "sa"], inputsSaved: [ {sa:"",puluh:"",ratus:"",ribu:""}, {sa:"",puluh:"",ratus:"",ribu:""}, {sa:"",puluh:"",ratus:"",ribu:""}, {sa:"",puluh:"",ratus:"",ribu:""} ] }
+        ];
+        saveClassData();
+      }
+      renderGroupsRegisterCards();
+      refreshFrontPageDropdowns();
+      renderLiveMonitorFeed();
+    }
+
+    function saveClassData() {
+      localStorage.setItem(`countable_class_${currentClassCode}`, JSON.stringify(globalGroupsData));
+    }
+
+    // --- NAVIGATION CODES ---
+    function switchView(targetScreen) {
+      document.getElementById('screen-front-page').classList.add('hidden');
+      document.getElementById('screen-game-active').classList.add('hidden');
+      document.getElementById('screen-leaderboard').classList.add('hidden');
+
+      if (targetScreen === 'front') {
+        document.getElementById('screen-front-page').classList.remove('hidden');
+      } else if (targetScreen === 'game') {
+        document.getElementById('screen-game-active').classList.remove('hidden');
+      } else if (targetScreen === 'leaderboard') {
+        renderLeaderboardFullscreen();
+        document.getElementById('screen-leaderboard').classList.remove('hidden');
+      }
+    }
+
+    function backToFrontPage() {
+      stopCountdownTimer();
+      saveAllInputsToState();
+      saveClassData();
+      renderLiveMonitorFeed();
+      refreshFrontPageDropdowns();
+      switchView('front');
+    }
+
+    // --- TIMEUPS REDIRECTIONS ---
+    function goToLeaderboardFromTimeUp() {
+      document.getElementById('time-up-modal').classList.add('hidden');
+      saveAllInputsToState();
+      saveClassData();
+      switchView('leaderboard');
+    }
+
+    // --- BARU: NAVIGASI GAMEOVER TERUS KE KEPUTUSAN PROJEKTOR ---
+    function goToLeaderboardFromGameOver() {
+      document.getElementById('game-over-modal').classList.add('hidden');
+      saveAllInputsToState();
+      saveClassData();
+      switchView('leaderboard');
+    }
+
+    // --- TIMER SYSTEM CORE LOGIC (10-MINUTE ACTIVE COUNTDOWN) ---
+    function startCountdownTimer() {
+      stopCountdownTimer(); // Clear active threads
+      timeLeftSeconds = 600; // Reset back to 10 minutes
+      updateTimerDisplay();
+
+      timerInterval = setInterval(() => {
+        timeLeftSeconds--;
+        updateTimerDisplay();
+
+        if (timeLeftSeconds <= 0) {
+          stopCountdownTimer();
+          // Pop up the time's up screen immediately
+          document.getElementById('time-up-modal').classList.remove('hidden');
+        }
+      }, 1000);
+    }
+
+    function stopCountdownTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function updateTimerDisplay() {
+      const min = Math.floor(timeLeftSeconds / 60);
+      const sec = timeLeftSeconds % 60;
+      const formatted = `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+      
+      const el = document.getElementById('timer-countdown-display');
+      if (el) el.textContent = formatted;
+
+      const container = document.getElementById('timer-container-box');
+      if (container) {
+        if (timeLeftSeconds < 60) {
+          // Warning state: red blinking timer container
+          container.classList.add('border-red-500', 'animate-pulse');
+        } else {
+          container.classList.remove('border-red-500', 'animate-pulse');
+        }
+      }
+    }
+
+    // --- SETUP: ADD NEW GROUPS DYNAMICALLY ---
+    function addNewGroup() {
+      const currentCount = globalGroupsData.length;
+      if (currentCount >= 6) {
+        alert("Sesi penyelidikan ini dihadkan kepada 6 kumpulan sahaja.");
+        return; 
+      }
+      
+      const nextChar = String.fromCharCode(65 + currentCount); 
+      
+      globalGroupsData.push({
+        name: `Kumpulan ${nextChar}`,
+        members: ["", "", "", ""],
+        roomProgress: [0, 0, 0, 0],
+        currentRoomActiveColumn: ["sa", "sa", "sa", "sa"],
+        inputsSaved: [ {sa:"",puluh:"",ratus:"",ribu:""}, {sa:"",puluh:"",ratus:"",ribu:""}, {sa:"",puluh:"",ratus:"",ribu:""}, {sa:"",puluh:"",ratus:"",ribu:""} ]
+      });
+
+      saveClassData();
+      renderGroupsRegisterCards();
+      refreshFrontPageDropdowns();
+      renderLiveMonitorFeed();
+    }
+
+    function renderGroupsRegisterCards() {
+      const container = document.getElementById('groups-register-container');
+      if (!container) return;
+      container.innerHTML = "";
+
+      const colors = ["cyan", "pink", "amber", "emerald", "purple", "orange"];
+
+      globalGroupsData.forEach((grp, idx) => {
+        const randColor = colors[idx % colors.length];
+        const card = document.createElement('div');
+        card.className = `bg-slate-950 p-3.5 rounded-2xl border border-${randColor}-500/30 group-config-card`;
+        card.setAttribute('data-group-idx', idx);
+        
+        card.innerHTML = `
+          <div class="flex justify-between items-center mb-3 border-b border-slate-800 pb-1.5">
+            <input type="text" value="${grp.name}" class="bg-transparent border-b border-${randColor}-500 font-bold text-xs text-${randColor}-300 focus:outline-none w-32 group-card-title">
+            <span class="text-[9px] bg-slate-950 text-slate-400 px-2 py-0.5 rounded-full font-bold">Kump ${String.fromCharCode(65 + idx)}</span>
+          </div>
+          <div class="space-y-1.5">
+            <input type="text" placeholder="Nama Murid 1" value="${grp.members[0] || ''}" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1 text-xs focus:outline-none m-name-1">
+            <input type="text" placeholder="Nama Murid 2" value="${grp.members[1] || ''}" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1 text-xs focus:outline-none m-name-2">
+            <input type="text" placeholder="Nama Murid 3" value="${grp.members[2] || ''}" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1 text-xs focus:outline-none m-name-3">
+            <input type="text" placeholder="Nama Murid 4" value="${grp.members[3] || ''}" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1 text-xs focus:outline-none m-name-4">
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function saveAllInputsToState() {
+      const cards = document.querySelectorAll('.group-config-card');
+      cards.forEach(card => {
+        const idx = parseInt(card.getAttribute('data-group-idx'));
+        if(globalGroupsData[idx]) {
+          globalGroupsData[idx].name = card.querySelector('.group-card-title').value.trim() || `Kumpulan ${idx+1}`;
+          
+          const m1 = card.querySelector('.m-name-1').value.trim();
+          const m2 = card.querySelector('.m-name-2').value.trim();
+          const m3 = card.querySelector('.m-name-3').value.trim();
+          const m4 = card.querySelector('.m-name-4').value.trim();
+          
+          globalGroupsData[idx].members = [m1, m2, m3, m4].filter(n => n !== "");
+        }
+      });
+    }
+
+    function refreshFrontPageDropdowns() {
+      const selectGroup = document.getElementById('select-active-group-dropdown');
+      if (selectGroup) {
+        selectGroup.innerHTML = "";
+        globalGroupsData.forEach((grp, i) => {
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = grp.name;
+          selectGroup.appendChild(opt);
+        });
+      }
+      syncCurrentConfigSelection();
+    }
+
+    function syncCurrentConfigSelection() {
+      const selectGroup = document.getElementById('select-active-group-dropdown');
+      const selectRoom = document.getElementById('select-active-room-dropdown');
+      if (selectGroup) selectedGroupIndex = parseInt(selectGroup.value) || 0;
+      if (selectRoom) selectedRoomIndex = parseInt(selectRoom.value) || 0;
+    }
+
+    // --- LEADERBOARD COMPONENT RENDERS ---
+    function renderLiveMonitorFeed() {
+      saveAllInputsToState();
+      // Keep mini updates on Front Page setup card
+      const miniFeed = document.getElementById('live-monitor-dashboard-feed');
+      if (!miniFeed) return; 
+      miniFeed.innerHTML = "";
+
+      globalGroupsData.forEach((grp, i) => {
+        let completedSteps = grp.roomProgress.reduce((a, b) => a + b, 0);
+        let fuelPct = Math.round((completedSteps / 12) * 100);
+
+        const card = document.createElement('div');
+        card.className = "bg-slate-950/80 border border-slate-800/80 p-3.5 rounded-2xl space-y-2.5";
+        card.innerHTML = `
+          <div class="flex justify-between items-center text-xs">
+            <span class="font-extrabold text-slate-100">🚀 ${grp.name}</span>
+            <span class="text-yellow-400 font-extrabold">${fuelPct}% Fuel</span>
+          </div>
+          <div class="h-2 w-full bg-slate-900 rounded-full overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-cyan-400 to-indigo-500 rounded-full" style="width: ${fuelPct}%;"></div>
+          </div>
+          <div class="grid grid-cols-4 gap-1 text-[8px] font-bold">
+            <div class="${grp.roomProgress[0] >= 2 ? 'text-emerald-400' : 'text-slate-600'}">Bilik 1: ${grp.roomProgress[0]}/2</div>
+            <div class="${grp.roomProgress[1] >= 3 ? 'text-emerald-400' : 'text-slate-600'}">Bilik 2: ${grp.roomProgress[1]}/3</div>
+            <div class="${grp.roomProgress[2] >= 3 ? 'text-emerald-400' : 'text-slate-600'}">Bilik 3: ${grp.roomProgress[2]}/3</div>
+            <div class="${grp.roomProgress[3] >= 4 ? 'text-emerald-400' : 'text-slate-600'}">Bilik 4: ${grp.roomProgress[3]}/4</div>
+          </div>
+        `;
+        miniFeed.appendChild(card);
+      });
+    }
+
+    function renderLeaderboardFullscreen() {
+      saveAllInputsToState();
+      const list = document.getElementById('leaderboard-fullscreen-list-feed');
+      if (!list) return;
+      list.innerHTML = "";
+
+      globalGroupsData.forEach((grp, i) => {
+        let completedSteps = grp.roomProgress.reduce((a, b) => a + b, 0);
+        let fuelPct = Math.round((completedSteps / 12) * 100);
+
+        const row = document.createElement('div');
+        row.className = "bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3";
+        row.innerHTML = `
+          <div class="flex justify-between items-center">
+            <div>
+              <span class="text-lg font-black text-cyan-300">🚀 ${grp.name}</span>
+              <span class="text-xs text-slate-500 block">Ahli: ${grp.members.join(', ') || 'Tiada Murid'}</span>
+            </div>
+            <span class="text-xl font-black text-yellow-400 font-mono">${fuelPct}% Bahan Api</span>
+          </div>
+
+          <!-- Space track line progress bar -->
+          <div class="relative bg-slate-900 rounded-full p-2 border border-slate-800 flex items-center h-8">
+            <div class="h-2 bg-slate-950 rounded-full w-full relative overflow-hidden flex items-center">
+              <div class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-cyan-400 rounded-full" style="width: ${fuelPct}%;"></div>
+            </div>
+            <!-- Sliding mini-icon -->
+            <div class="absolute top-[8px] -ml-3 transition-all duration-500" style="left: ${fuelPct}%;">🛸</div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 text-center text-xs">
+            <div class="py-1.5 rounded-lg font-bold ${grp.roomProgress[0] >= 2 ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-500/30' : 'bg-slate-900 text-slate-600'}">Bilik 1 (Selesai ${grp.roomProgress[0]}/2)</div>
+            <div class="py-1.5 rounded-lg font-bold ${grp.roomProgress[1] >= 3 ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-500/30' : 'bg-slate-900 text-slate-600'}">Bilik 2 (Selesai ${grp.roomProgress[1]}/3)</div>
+            <div class="py-1.5 rounded-lg font-bold ${grp.roomProgress[2] >= 3 ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-500/30' : 'bg-slate-900 text-slate-600'}">Bilik 3 (Selesai ${grp.roomProgress[2]}/3)</div>
+            <div class="py-1.5 rounded-lg font-bold ${grp.roomProgress[3] >= 4 ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-500/30' : 'bg-slate-900 text-slate-600'}">Bilik 4 (Selesai ${grp.roomProgress[3]}/4)</div>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    // --- LAUNCH ACTIVE GAME SCREEN (SWITCH VIEW & INIT STATE) ---
+    function launchSelectedGameRoom() {
+      saveAllInputsToState();
+      saveClassData();
+      syncCurrentConfigSelection();
+
+      // Tukar ke skrin permainan
+      switchView('game');
+
+      // Mulakan pemasa countdown 10 minit
+      startCountdownTimer();
+
+      loadActiveQuizRoom();
+    }
+
+    function loadActiveQuizRoom() {
+      const g = globalGroupsData[selectedGroupIndex];
+      const r = roomsData[selectedRoomIndex];
+
+      document.getElementById('header-active-group-title').textContent = g.name;
+      document.getElementById('header-active-room-subtitle').textContent = `Bilik Aktif: ${r.title} (SP 2.1.1)`;
+
+      // Render active members
+      const pills = document.getElementById('active-members-names-pills');
+      pills.innerHTML = "";
+      if(g.members.length === 0) {
+        pills.innerHTML = `<span class="text-[10px] text-slate-500 italic">Tiada murid didaftarkan</span>`;
+      } else {
+        g.members.forEach(m => {
+          const p = document.createElement('span');
+          p.className = "bg-slate-800 text-cyan-300 text-[10px] font-semibold px-2.5 py-1 rounded-full border border-slate-700";
+          p.textContent = m;
+          pills.appendChild(p);
+        });
+      }
+
+      // Hide or show Thousand places
+      const hasRibu = r.num1.hasOwnProperty('ribu');
+      ['ribu', 'ratus', 'puluh', 'sa'].forEach(col => {
+        const hdr = document.getElementById(`hdr-${col}`);
+        const n1 = document.getElementById(`num1-${col}`);
+        const n2 = document.getElementById(`num2-${col}`);
+        const box = document.getElementById(`ans-box-${col}`);
+        
+        if (col === 'ribu') {
+          if (hasRibu) { hdr.classList.remove('hidden'); n1.classList.remove('hidden'); n2.classList.remove('hidden'); box.classList.remove('hidden'); }
+          else { hdr.classList.add('hidden'); n1.classList.add('hidden'); n2.classList.add('hidden'); box.classList.add('hidden'); }
+        }
+      });
+
+      // Populate grid values
+      if (hasRibu) document.getElementById('num1-ribu').textContent = r.num1.ribu;
+      document.getElementById('num1-ratus').textContent = r.num1.ratus === 0 && !hasRibu ? "" : r.num1.ratus;
+      document.getElementById('num1-puluh').textContent = r.num1.puluh;
+      document.getElementById('num1-sa').textContent = r.num1.sa;
+
+      if (hasRibu) document.getElementById('num2-ribu').textContent = r.num2.ribu;
+      document.getElementById('num2-ratus').textContent = r.num2.ratus === 0 && r.num2.ribu === undefined ? "" : r.num2.ratus;
+      document.getElementById('num2-puluh').textContent = r.num2.puluh === 0 && r.num2.ratus === 0 ? "" : r.num2.puluh;
+      document.getElementById('num2-sa').textContent = r.num2.sa;
+
+      // Restore inputs saved in memory
+      const savedInputs = g.inputsSaved[selectedRoomIndex];
+      document.getElementById('ans-sa').value = savedInputs.sa;
+      document.getElementById('ans-puluh').value = savedInputs.puluh;
+      document.getElementById('ans-ratus').value = savedInputs.ratus;
+      if(hasRibu) document.getElementById('ans-ribu').value = savedInputs.ribu;
+
+      // Restore active column cursor
+      activeCol = g.currentRoomActiveColumn[selectedRoomIndex];
+      highlightActiveColumn();
+      renderSecretDecoderSlots();
+      updateHorizontalTrackGraphics();
+    }
+
+    // --- ARROW NAVIGATION: PERGI KE BILIK SEBELUM / SETERUS TANPA SEKATAN ---
+    function navigateRoom(direction) {
+      saveAllInputsToState();
+      saveClassData();
+      let newRoomIdx = selectedRoomIndex + direction;
+      if (newRoomIdx >= 0 && newRoomIdx < 4) {
+        selectedRoomIndex = newRoomIdx;
+        
+        // Selaraskan juga nilai dropdown pada skrin hadapan
+        const selectRoom = document.getElementById('select-active-room-dropdown');
+        if (selectRoom) selectRoom.value = selectedRoomIndex;
+
+        loadActiveQuizRoom();
+      }
+    }
+
+    function highlightActiveColumn() {
+      // Clear glow highlights
+      document.getElementById('ans-sa').className = "w-8 h-10 bg-slate-900 border border-slate-700 rounded-lg text-center col-sa text-emerald-300";
+      document.getElementById('ans-puluh').className = "w-8 h-10 bg-slate-900 border border-slate-700 rounded-lg text-center col-puluh text-pink-300";
+      document.getElementById('ans-ratus').className = "w-8 h-10 bg-slate-900 border border-slate-700 rounded-lg text-center col-ratus text-blue-300";
+      document.getElementById('ans-ribu').className = "w-8 h-10 bg-slate-900 border border-slate-700 rounded-lg text-center col-ribu text-purple-300";
+
+      const g = globalGroupsData[selectedGroupIndex];
+      const r = roomsData[selectedRoomIndex];
+      
+      // Stop blinking if this active room is completed
+      if (g.roomProgress[selectedRoomIndex] >= r.maxSteps) return;
+
+      if (activeCol === "sa") document.getElementById('ans-sa').className += " active-col-sa animate-pulse";
+      else if (activeCol === "puluh") document.getElementById('ans-puluh').className += " active-col-puluh animate-pulse";
+      else if (activeCol === "ratus") document.getElementById('ans-ratus').className += " active-col-ratus animate-pulse";
+      else if (activeCol === "ribu") document.getElementById('ans-ribu').className += " active-col-ribu animate-pulse";
+    }
+
+    // Pemetaan 12 abjad daripada ayat kumpulan kepada lajur 4 bilik kuiz
+    function getRoomAndColFromPhraseIndex(letterIndex) {
+      const mapping = [
+        { roomIndex: 0, col: "sa" },     // Bilik 1 Sa (0)
+        { roomIndex: 0, col: "puluh" },  // Bilik 1 Puluh (1)
+        { roomIndex: 1, col: "sa" },     // Bilik 2 Sa (2)
+        { roomIndex: 1, col: "puluh" },  // Bilik 2 Puluh (3)
+        { roomIndex: 1, col: "ratus" },  // Bilik 2 Ratus (4)
+        { roomIndex: 2, col: "sa" },     // Bilik 3 Sa (5)
+        { roomIndex: 2, col: "puluh" },  // Bilik 3 Puluh (6)
+        { roomIndex: 2, col: "ratus" },  // Bilik 3 Ratus (7)
+        { roomIndex: 3, col: "sa" },     // Bilik 4 Sa (8)
+        { roomIndex: 3, col: "puluh" },  // Bilik 4 Puluh (9)
+        { roomIndex: 3, col: "ratus" },  // Bilik 4 Ratus (10)
+        { roomIndex: 3, col: "ribu" }    // Bilik 4 Ribu (11)
+      ];
+      return mapping[letterIndex];
+    }
+
+    // --- REKA BENTUK HASIL NYAHKOD DINAMIK MENGGIURKAN (SELURUH FRASA KELAS) ---
+    function renderSecretDecoderSlots() {
+      const g = globalGroupsData[selectedGroupIndex];
+      // Ambil frasa yang sepadan dengan kumpulan aktif semasa
+      const phraseData = groupPhrases[selectedGroupIndex % groupPhrases.length];
+      const container = document.getElementById('secret-word-container');
+      if (!container) return;
+      container.innerHTML = ""; 
+
+      // Pisahkan frasa berdasarkan ruang kosong (space) supaya dipaparkan baris demi baris
+      const words = phraseData.displayPhrase.split(" ");
+      const wordsWrapper = document.createElement('div');
+      wordsWrapper.className = "flex flex-col items-center gap-3.5 w-full";
+
+      let nonSpaceIndex = 0;
+
+      words.forEach(word => {
+        const wordRow = document.createElement('div');
+        wordRow.className = "flex justify-center gap-1.5 flex-wrap";
+
+        for (let i = 0; i < word.length; i++) {
+          const char = word[i];
+          
+          const slot = document.createElement('div');
+          slot.className = "flex flex-col items-center w-7 shrink-0";
+
+          const box = document.createElement('div');
+          box.className = "w-7 h-7 bg-slate-950 border border-slate-800 text-slate-700 font-bold text-xs flex items-center justify-center rounded-lg shadow-inner";
+          box.textContent = "?";
+
+          // Sediakan abjad jika lajur padanan telah betul dijawab oleh murid
+          const mapping = getRoomAndColFromPhraseIndex(nonSpaceIndex);
+          if (mapping) {
+            const savedDigit = g.inputsSaved[mapping.roomIndex][mapping.col];
+            if (savedDigit !== "") {
+              box.className = "w-7 h-7 bg-gradient-to-br from-yellow-400 to-amber-500 text-slate-950 font-black text-xs flex items-center justify-center rounded-lg shadow-md animate-bounce";
+              box.textContent = char;
+            }
+          }
+          nonSpaceIndex++;
+
+          slot.appendChild(box);
+          wordRow.appendChild(slot);
+        }
+        wordsWrapper.appendChild(wordRow);
+      });
+
+      container.appendChild(wordsWrapper);
+    }
+
+    function updateHorizontalTrackGraphics() {
+      const g = globalGroupsData[selectedGroupIndex];
+      let completedSteps = g.roomProgress.reduce((a, b) => a + b, 0);
+      const percentage = (completedSteps / 12) * 100;
+
+      // Slide rocket inside track
+      document.getElementById('timeline-rocket').style.left = `calc(${percentage}% - 14px)`;
+      document.getElementById('timeline-progress-bar').style.width = `${percentage}%`;
+      document.getElementById('distance-tracker').textContent = `KEMAJUAN KAWALAN ROKET: ${Math.round(percentage)}% SELESAI`;
+      document.getElementById('active-group-live-fuel-text').textContent = `${Math.round(percentage)}%`;
+    }
+
+    // --- ON-SCREEN NUMPAD ENTER KEYS ---
+    function pressNum(number) {
+      const g = globalGroupsData[selectedGroupIndex];
+      const r = roomsData[selectedRoomIndex];
+      
+      if (g.roomProgress[selectedRoomIndex] >= r.maxSteps) return;
+
+      const expectedCorrect = r.solvedDigits[activeCol];
+
+      if (number === expectedCorrect) {
+        try { playSound('success'); } catch(e){}
+
+        // Simpan input terus ke dalam persistent state memory
+        g.inputsSaved[selectedRoomIndex][activeCol] = number;
+        document.getElementById(`ans-${activeCol}`).value = number;
+        g.roomProgress[selectedRoomIndex]++; 
+
+        // Paparkan huruf pada kotak rujukan kanan secara masa nyata
+        renderSecretDecoderSlots();
+        updateHorizontalTrackGraphics();
+
+        // Semak sama ada bilik semasa telah selesai sepenuhnya
+        if (g.roomProgress[selectedRoomIndex] >= r.maxSteps) {
+          // BILIK INI SELESAI! Tunjukkan Modal Transisi Kemaraan
+          setTimeout(() => {
+            triggerRoomCompleteTransition(g, r);
+          }, 350);
+        } else {
+          // Gerak lajur ke kiri secara automatik
+          advanceActiveRoomColumnPointer(g, r);
+          highlightActiveColumn();
+        }
+      } else {
+        // --- BARU: ANIMASI DAN BUNYI JIKA JAWAPAN SALAH ---
+        try { playSound('incorrect'); } catch(e){}
+        
+        const box = document.getElementById(`ans-${activeCol}`);
+        box.value = "X";
+        box.className = "w-8 h-10 bg-slate-900 border border-red-500 rounded-lg text-center text-red-500 font-extrabold animate-pulse";
+        
+        setTimeout(() => {
+          box.value = "";
+          box.className = "w-8 h-10 bg-slate-900 border border-slate-700 rounded-lg text-center font-extrabold";
+          // Kembalikan rona asal lajur
+          if (activeCol === 'sa') box.classList.add('text-emerald-300', 'col-sa');
+          else if (activeCol === 'puluh') box.classList.add('text-pink-300', 'col-puluh');
+          else if (activeCol === 'ratus') box.classList.add('text-blue-300', 'col-ratus');
+          else if (activeCol === 'ribu') box.classList.add('text-purple-300', 'col-ribu');
+        }, 1000);
+      }
+    }
+
+    // --- MODAL TRANSISI BILIK BARU (ROOM PROGRESSION) ---
+    function triggerRoomCompleteTransition(group, room) {
+      const modal = document.getElementById('room-complete-modal');
+      const title = document.getElementById('room-complete-title');
+      const lettersContainer = document.getElementById('room-complete-letters-row');
+      const nextBtn = document.getElementById('btn-next-room-modal');
+      const homeBtn = document.getElementById('btn-close-room-home');
+
+      title.textContent = `${room.title} BERJAYA!`;
+      
+      // Paparkan abjad-abjad yang berjaya dinyahkod untuk bilik ini
+      lettersContainer.innerHTML = "";
+      room.activeColumns.forEach(col => {
+        const d = group.inputsSaved[room.id][col];
+        const letter = codebook[d] || '?';
+        
+        const card = document.createElement('div');
+        card.className = "w-10 h-10 bg-gradient-to-br from-yellow-400 to-amber-500 text-slate-950 font-black text-lg flex items-center justify-center rounded-xl shadow-md";
+        card.textContent = letter;
+        lettersContainer.appendChild(card);
+      });
+
+      // Semak jumlah completed steps di seluruh game (12 steps)
+      let completedSteps = group.roomProgress.reduce((a, b) => a + b, 0);
+
+      if (completedSteps >= 12) {
+        // SELURUH MISI SELESAI: Penukaran butang kepada "Lihat Ayat Yang Dibina"
+        nextBtn.classList.add('hidden');
+        homeBtn.textContent = "🔍 LIHAT AYAT YANG DIBINA";
+        homeBtn.className = "w-full bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 py-3 rounded-2xl font-black text-xs text-slate-950 shadow-md active:scale-95 transition cursor-pointer";
+        homeBtn.onclick = function() {
+          modal.classList.add('hidden');
+          openGameOverPhraseModal(group);
+        };
+      } else {
+        // Masih ada bilik kuiz tersisa yang belum dijawab
+        homeBtn.textContent = "🏠 Kembali ke Dashboard Utama";
+        homeBtn.className = "w-full bg-slate-800 hover:bg-slate-750 py-2.5 rounded-xl font-bold text-xs text-white transition cursor-pointer";
+        homeBtn.onclick = closeRoomCompleteAndGoHome;
+
+        if (selectedRoomIndex < 3) {
+          nextBtn.classList.remove('hidden');
+          nextBtn.textContent = `🚀 TERUSKAN KE BILIK ${selectedRoomIndex + 2}`;
+          nextBtn.onclick = proceedToNextRoom;
+        } else {
+          // Berada di Bilik 4 tetapi perbatuan roket keseluruhan belum penuh (12/12)
+          nextBtn.classList.add('hidden');
+        }
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function proceedToNextRoom() {
+      // Tutup modal transisi
+      document.getElementById('room-complete-modal').classList.add('hidden');
+
+      if (selectedRoomIndex < 3) {
+        // Kemas kini indeks bilik semasa
+        selectedRoomIndex++;
+        
+        // Kemas kini nilai dropdown bilik pada halaman utama untuk tujuan keselarasan
+        const selectRoom = document.getElementById('select-active-room-dropdown');
+        if (selectRoom) selectRoom.value = selectedRoomIndex;
+
+        // Muat naik kandungan bilik kuiz yang baru
+        loadActiveQuizRoom();
+      }
+    }
+
+    function openGameOverPhraseModal(group) {
+      stopCountdownTimer();
+      const phraseData = groupPhrases[selectedGroupIndex % groupPhrases.length];
+      document.getElementById('completed-phrase-box').textContent = phraseData.displayPhrase;
+      
+      const finalSummaryBox = document.getElementById('final-stats-summary-list');
+      finalSummaryBox.innerHTML = "";
+      globalGroupsData.forEach(grp => {
+        let cSteps = grp.roomProgress.reduce((a, b) => a + b, 0);
+        let pct = Math.round((cSteps / 12) * 100);
+        finalSummaryBox.innerHTML += `
+          <div class="flex justify-between items-center border-b border-slate-800 pb-1 text-[11px]">
+            <span>🚀 ${grp.name}</span>
+            <span class="font-bold text-yellow-400">${pct}% Bahan Api</span>
+          </div>
+        `;
+      });
+
+      document.getElementById('game-over-modal').classList.remove('hidden');
+    }
+
+    function closeRoomCompleteAndGoHome() {
+      document.getElementById('room-complete-modal').classList.add('hidden');
+      backToFrontPage();
+    }
+
+    function advanceActiveRoomColumnPointer(g, r) {
+      if (activeCol === "sa" && r.activeColumns.includes("puluh")) activeCol = "puluh";
+      else if (activeCol === "puluh" && r.activeColumns.includes("ratus")) activeCol = "ratus";
+      else if (activeCol === "ratus" && r.activeColumns.includes("ribu")) activeCol = "ribu";
+      
+      g.currentRoomActiveColumn[selectedRoomIndex] = activeCol;
+    }
+
+    function resetSetup() {
+      document.getElementById('game-over-modal').classList.add('hidden');
+      stopCountdownTimer();
+      
+      // Cuci semua memori dan kemajuan permainan bagi sesi baru
+      globalGroupsData.forEach(g => {
+        g.roomProgress = [0, 0, 0, 0];
+        g.currentRoomActiveColumn = ["sa", "sa", "sa", "sa"];
+        g.inputsSaved = [ {sa:"",puluh:"",ratus:"",ribu:""}, {sa:"",puluh:"",ratus:"",ribu:""}, {sa:"",puluh:"",ratus:"",ribu:""}, {sa:"",puluh:"",ratus:"",ribu:""} ];
+      });
+
+      saveClassData();
+      backToFrontPage();
+    }
+
+    function playSound(type) {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      if (type === 'success') {
+        osc.frequency.setValueAtTime(580, ctx.currentTime);
+        osc.frequency.setValueAtTime(850, ctx.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.1, ctx.currentTime);
+        osc.start(); osc.stop(ctx.currentTime + 0.25);
+      } else if (type === 'incorrect') {
+        // Kesan bunyi jawapan salah: synthesizer sawtooth rendah berderung
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(140, ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(95, ctx.currentTime + 0.3);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+        osc.start(); osc.stop(ctx.currentTime + 0.3);
+      }
+    }
+  </script>
+</body>
+</html>
